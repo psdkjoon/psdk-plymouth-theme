@@ -1,0 +1,101 @@
+Window.SetBackgroundTopColor(0.0, 0.0, 0.0);
+Window.SetBackgroundBottomColor(0.0, 0.0, 0.0);
+
+screen_w = Window.GetWidth();
+screen_h = Window.GetHeight();
+show_logo = (Plymouth.GetMode() != "shutdown" && Plymouth.GetMode() != "reboot");
+
+ring_frames = [];
+ring_count = 0;
+while (1) {
+    img = Image("progress-" + ring_count + ".png");
+    if (!img) break;
+    ring_frames[ring_count] = img.Scale(Math.Int(img.GetWidth() * 0.7), Math.Int(img.GetHeight() * 0.7));
+    ring_count++;
+}
+
+input_y = screen_h * 0.50 - 50;
+ring_y = input_y + 72;
+
+ring_sprite = Sprite();
+ring_tick = 0;
+last_idx = -1;
+if (ring_count > 0) {
+    ring_sprite.SetImage(ring_frames[0]);
+    ring_sprite.SetX((screen_w - ring_frames[0].GetWidth()) / 2);
+    ring_sprite.SetY(ring_y);
+    last_idx = 0;
+}
+
+fun refresh_callback() {
+    if (ring_count > 0) {
+        idx = Math.Int(ring_tick / 2) % ring_count;
+        if (idx != last_idx) {
+            ring_sprite.SetImage(ring_frames[idx]);
+            last_idx = idx;
+        }
+        ring_tick++;
+    }
+}
+Plymouth.SetRefreshFunction(refresh_callback);
+
+raw_logo = Image("logo.png");
+logo_w = Math.Int(512 * 0.6);
+logo_h = Math.Int(512 * 0.6);
+logo_img = raw_logo.Scale(logo_w, logo_h);
+logo_sprite = Sprite(logo_img);
+logo_sprite.SetX((screen_w - logo_w) / 2);
+logo_sprite.SetY(input_y - logo_h - 100);
+logo_sprite.SetOpacity(0);
+
+p_img = Image.Text("Enter The Paraphrase:", 0.85, 0.85, 0.85, 1.0, "JetBrainsMono Nerd Font 24");
+prompt_sprite = Sprite(p_img);
+prompt_sprite.SetX((screen_w - p_img.GetWidth()) / 2);
+prompt_sprite.SetY(input_y - p_img.GetHeight() - 12);
+prompt_sprite.SetOpacity(0);
+
+ref_img = Image.Text("[ • ]", 1.0, 1.0, 1.0, 1.0, "JetBrainsMono Nerd Font 16");
+box_h = ref_img.GetHeight();
+
+input_sprite = Sprite();
+input_sprite.SetOpacity(0);
+
+cached_bullets = -1;
+cached_bullet_str = "";
+
+fun draw_centered_input(entry_text) {
+    prompt_sprite.SetOpacity(1);
+
+    i_img = Image.Text("[ " + entry_text + " ]", 1.0, 1.0, 1.0, 1.0, "JetBrainsMono Nerd Font 16");
+    input_sprite.SetImage(i_img);
+    input_sprite.SetX((screen_w - i_img.GetWidth()) / 2);
+    input_sprite.SetY(input_y + (box_h - i_img.GetHeight()) / 2);
+    input_sprite.SetOpacity(1);
+
+    logo_sprite.SetOpacity(show_logo);
+}
+
+fun display_normal_callback() {
+    prompt_sprite.SetOpacity(0);
+    input_sprite.SetOpacity(0);
+    logo_sprite.SetOpacity(0);
+}
+
+fun display_password_callback(prompt, bullets) {
+    if (bullets != cached_bullets) {
+        cached_bullet_str = "";
+        for (i = 0; i < bullets; i++) {
+            cached_bullet_str += "+";
+        }
+        cached_bullets = bullets;
+    }
+    draw_centered_input(cached_bullet_str);
+}
+
+fun display_question_callback(prompt, entry) {
+    draw_centered_input(entry);
+}
+
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
